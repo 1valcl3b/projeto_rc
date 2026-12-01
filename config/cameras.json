@@ -1,0 +1,13 @@
+{
+  "_comentario": "Coordenadas normalizadas (0 a 1). Valores de video01 sao ESTIMATIVAS: ajuste com scripts/calibrar_zonas.py.",
+  "cameras": [
+    {
+      "id": "cam-video01",
+      "fonte": "video01.mp4",
+      "local": "Portao frontal",
+      "zona_alerta":   [[0.10, 0.48], [0.62, 0.48], [0.62, 0.64], [0.10, 0.64]],
+      "zona_restrita": [[0.20, 0.66], [0.62, 0.66], [0.62, 1.00], [0.20, 1.00]],
+      "linha_perimetro": [[0.20, 0.66], [0.45, 0.66]]
+    }
+  ]
+}

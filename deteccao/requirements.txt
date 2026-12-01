@@ -1,0 +1,4 @@
+ultralytics
+lapx
+numpy
+paho-mqtt>=2.0

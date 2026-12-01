@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segurança Residencial</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#e8eaed;font:15px system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 20px}
+.wrap{max-width:1250px;margin:auto}
+h1{text-align:center;margin:0 0 6px;font-size:30px}
+.sub{text-align:center;margin:0 0 26px;color:#c9ced6;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#1a1d24;border:1px solid #272b34;border-radius:12px;padding:20px;min-width:0}
+h2{margin:0 0 16px;font-size:20px}
+.mut{color:#8b93a1}
+label.l{display:block;font-size:13px;margin:16px 0 6px}
+input[type=password],input[type=text]{width:100%;padding:10px 12px;background:#0b0d11;border:1px solid #272b34;border-radius:6px;color:#e8eaed}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+button{border:0;border-radius:6px;padding:9px 16px;font-weight:600;font-size:13px;cursor:pointer;color:#fff}
+.b-ok{background:#22c55e;color:#08210f}.b-info{background:#3b82f6}.b-sec{background:#2b303a}
+button:hover{filter:brightness(1.1)}
+#nivel{padding:16px;border-radius:8px;text-align:center;font-size:22px;font-weight:700;border:1px solid}
+.n0{background:#14301f;border-color:#22c55e;color:#4ade80}
+.n1{background:#33290d;border-color:#eab308;color:#facc15}
+.n2{background:#38200c;border-color:#f97316;color:#fb923c}
+.n3{background:#3a1212;border-color:#ef4444;color:#f87171}
+.chips{margin-top:12px}.chips span{display:inline-block;padding:4px 12px;border-radius:99px;border:1px solid #333a46;margin:4px 6px 0 0;font-size:13px}
+.chips .on{background:#ef4444;border-color:#ef4444;color:#fff}
+.cam{margin-bottom:14px}.camhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.st{margin-left:auto;font-weight:700}
+.luz{width:20px;height:20px;border-radius:50%;flex:none;background:#555}
+.luz.verde{background:#22c55e;box-shadow:0 0 10px #22c55e}
+.luz.vermelho{background:#ef4444;box-shadow:0 0 16px #ef4444;animation:pisca .8s infinite}
+.luz.ambar{background:#eab308;box-shadow:0 0 12px #eab308}
+@keyframes pisca{50%{opacity:.45}}
+.t-verde{color:#4ade80}.t-vermelho{color:#f87171}.t-ambar{color:#facc15}.t-cinza{color:#8b93a1}
+.cam img{width:100%;display:block;border-radius:8px;border:3px solid #555;background:#000;aspect-ratio:16/9;object-fit:contain}
+.cam img.b-verde{border-color:#22c55e}.cam img.b-vermelho{border-color:#ef4444}.cam img.b-ambar{border-color:#eab308}
+.scroll{max-height:380px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:#1a1d24;text-align:left;padding:8px;font-size:13px;border-bottom:1px solid #272b34}
+td{padding:7px 8px;border-bottom:1px solid #20242c;font-size:13px}
+tr.l{cursor:pointer}tr.l:hover{background:#20242c}
+.pill{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.term{background:#0b0d11;border-radius:8px;padding:12px;height:380px;overflow:auto;font:12.5px/1.65 ui-monospace,Menlo,Consolas,monospace;word-break:break-word}
+.lg.OCORRENCIA.n0{color:#4ade80}.lg.OCORRENCIA.n1{color:#facc15}.lg.OCORRENCIA.n2{color:#fb923c}.lg.OCORRENCIA.n3{color:#f87171;font-weight:700}
+.lg.ACAO{color:#60a5fa}.lg.NOTIFICACAO{color:#c084fc}
+.lg .mut{color:#6b7280}
+#det img,#det video{max-width:100%;border-radius:8px;margin-top:8px}
+</style></head><body><div class="wrap">
+<h1>Segurança Residencial</h1>
+<p class="sub">Monitoramento inteligente: detectar, reagir e registrar</p>
+
+<div class="grid">
+ <section class="card">
+  <h2>Estado do sistema</h2>
+  <div id="nivel" class="n0">Informe o token</div>
+  <div class="chips" id="chips"></div>
+  <label class="l" for="tk">Token de acesso</label>
+  <input id="tk" type="password" placeholder="API_TOKEN do arquivo .env">
+  <div class="btns"><button class="b-ok" onclick="salvar()">Entrar</button>
+   <button class="b-info" onclick="verificar()">Verificar integridade</button></div>
+  <p id="ver" class="mut"></p>
+ </section>
+
+ <section class="card">
+  <h2>Câmeras ao vivo</h2>
+  <div id="cams"><p class="mut">Informe o token para ver as câmeras.</p></div>
+ </section>
+
+ <section class="card">
+  <h2>Ocorrências</h2>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Data/hora</th><th>Local</th><th>Tipo</th><th>Nível</th><th>Motivo</th></tr></thead><tbody id="tb"></tbody></table></div>
+ </section>
+
+ <section class="card">
+  <h2>Logs do sistema</h2>
+  <div id="log" class="term"><span class="mut">Aguardando eventos...</span></div>
+  <div class="btns"><button class="b-ok" onclick="salvarLog()">Salvar log (.log)</button>
+   <label class="mut"><input type="checkbox" id="auto" checked> rolagem automática</label></div>
+ </section>
+</div>
+
+<section class="card" id="det" hidden></section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let T=sessionStorage.getItem('tk')||'';$('tk').value=T;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+' '+d.slice(11,19):'';
+const fmtL=d=>d?d.slice(0,10)+' '+d.slice(11,23):'';
+const COR={0:['n0','#4ade80'],1:['n1','#facc15'],2:['n2','#fb923c'],3:['n3','#f87171']};
+let ultimoLog='';
+async function api(p){const r=await fetch(p,{headers:{Authorization:'Bearer '+T}});if(!r.ok)throw new Error(r.status);return r.json()}
+function salvar(){T=$('tk').value;sessionStorage.setItem('tk',T);$('cams').innerHTML='';ultimoLog='';tick();camTick()}
+
+async function tick(){
+ try{
+  const e=await api('/api/estado');const s=e.estado,a=e.atuadores;
+  $('nivel').className='n'+s.nivel;
+  $('nivel').textContent='Nível '+s.nivel+' - '+s.nome+(s.nivel?'  |  '+(s.local||''):'');
+  $('chips').innerHTML=
+   '<span class="'+(a.luz_externa=='on'?'on':'')+'">Luz externa: '+esc(a.luz_externa||'-')+'</span>'+
+   '<span class="'+(a.sirene=='on'?'on':'')+'">Sirene: '+esc(a.sirene||'-')+'</span>'+
+   '<span>Alto-falante: '+esc(a.alto_falante||'-')+'</span>';
+  const o=await api('/api/ocorrencias?limite=60');
+  $('tb').innerHTML=o.map(x=>{const c=COR[x.nivel]||COR[0];
+   return '<tr class="l" onclick="det('+x.id+')"><td>'+x.id+'</td><td>'+esc(fmt(x.data_hora))+'</td><td>'+esc(x.localizacao)+'</td><td>'+esc(x.tipo)+
+   '</td><td><span class="pill '+c[0]+'">'+x.nivel+'</span></td><td class="mut">'+esc(x.motivo)+'</td></tr>'}).join('');
+  const l=await api('/api/logs?limite=150');const sl=JSON.stringify(l);
+  if(sl!==ultimoLog){ultimoLog=sl;const t=$('log');
+   t.innerHTML=l.slice().reverse().map(x=>'<div class="lg '+esc(x.origem)+' n'+(x.nivel??'')+'"><span class="mut">['+esc(fmtL(x.data_hora))+']</span> '+esc(x.origem)+' '+esc(x.msg)+'</div>').join('')||'<span class="mut">Sem eventos ainda.</span>';
+   if($('auto').checked)t.scrollTop=t.scrollHeight}
+ }catch(err){$('nivel').className='n1';$('nivel').textContent='Informe o token (erro '+err.message+')'}
+}
+
+async function camTick(){
+ try{
+  const cs=await api('/api/cameras'),box=$('cams');
+  if(!cs.length){box.innerHTML='<p class="mut">Nenhuma câmera ativa. Coloque vídeos .mp4 em ./videos.</p>';return}
+  const vazio=box.querySelector('p.mut');if(vazio)vazio.remove();
+  for(const c of cs){
+   const id=esc(c.id);
+   if(!$('cam-'+c.id))box.insertAdjacentHTML('beforeend','<div class="cam" id="cam-'+id+'"><div class="camhead"><span class="luz" id="luz-'+id+'"></span><b>'+esc(c.local)+'</b><span class="mut">'+id+'</span><span class="st" id="st-'+id+'"></span></div><img id="img-'+id+'" alt="vídeo ao vivo" src="/api/cameras/'+encodeURIComponent(c.id)+'/stream?token='+encodeURIComponent(T)+'"></div>');
+   const off=c.idade_s>10;
+   const k=off?'cinza':c.pessoa?'vermelho':c.animal?'ambar':'verde';
+   $('luz-'+c.id).className='luz '+k;$('img-'+c.id).className='b-'+k;
+   $('st-'+c.id).className='st t-'+k;
+   $('st-'+c.id).textContent=off?'Sem sinal':c.pessoa?'PESSOA DETECTADA':c.animal?'Animal detectado':'Normal';
+  }
+ }catch(err){}
+}
+
+async function det(id){
+ const o=await api('/api/ocorrencias/'+id);const d=$('det');d.hidden=false;
+ let h='<h2>Ocorrência #'+o.id+'</h2><p>'+esc(o.tipo)+' em '+esc(o.localizacao)+' ('+esc(fmtL(o.data_hora))+') - nível '+o.nivel+'<br><span class="mut">Latência de gravação: '+(o.latencia_ms??'-')+' ms</span></p>';
+ h+='<p><b>Ações:</b> '+(o.acoes.map(a=>esc(a.acao)+' ['+esc(a.status)+']').join(', ')||'nenhuma')+'</p>';
+ h+='<p><b>Notificações:</b> '+(o.notificacoes.map(n=>esc(n.canal)+' → '+esc(n.destino)+' ['+esc(n.status)+']').join(', ')||'nenhuma')+'</p>';
+ for(const e of o.evidencias){const u='/api/evidencias/'+e.id+'/arquivo?token='+encodeURIComponent(T);
+  h+='<div class="mut">'+esc(e.tipo)+' - '+esc(e.caminho)+' - sha256 '+esc((e.sha256||'').slice(0,16))+'... - retenção até '+esc(e.retencao_ate)+'</div>';
+  h+=e.tipo=='imagem'?'<img src="'+u+'">':'<video controls src="'+u+'"></video>'}
+ d.innerHTML=h;d.scrollIntoView({behavior:'smooth'})
+}
+
+async function verificar(){
+ try{const v=await api('/api/verificar');
+  $('ver').textContent='Íntegros: '+v.integros+' | alterados: '+v.alterados.length+' | ausentes: '+v.ausentes.length}
+ catch(e){$('ver').textContent='Erro '+e.message}
+}
+
+async function salvarLog(){
+ try{
+  const r=await fetch('/api/logs/arquivo',{headers:{Authorization:'Bearer '+T}});
+  if(!r.ok)throw new Error(r.status);
+  const b=await r.blob(),a=document.createElement('a'),n=new Date(),p=v=>String(v).padStart(2,'0');
+  a.href=URL.createObjectURL(b);
+  a.download='seguranca-'+n.getFullYear()+p(n.getMonth()+1)+p(n.getDate())+'-'+p(n.getHours())+p(n.getMinutes())+p(n.getSeconds())+'.log';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }catch(e){alert('Falha ao salvar o log: erro '+e.message)}
+}
+
+tick();camTick();setInterval(tick,3000);setInterval(camTick,1000);
+</script></body></html>

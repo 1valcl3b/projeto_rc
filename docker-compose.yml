@@ -1,0 +1,183 @@
+name: seguranca
+
+# gestao   = VLAN 10 (servicos)      cameras = VLAN 20 (sem saida para internet)
+# usuarios = VLAN 30 (consulta)
+networks:
+  gestao: {}
+  cameras:
+    internal: true
+  usuarios: {}
+
+volumes:
+  mosq_data:
+
+services:
+  # ---------------------------------------------------------------- Broker MQTT
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/etc/mosquitto-sim/entrypoint.sh"]
+    environment:
+      MQTT_PASS_DETECCAO: ${MQTT_PASS_DETECCAO}
+      MQTT_PASS_REACAO: ${MQTT_PASS_REACAO}
+      MQTT_PASS_ESP32: ${MQTT_PASS_ESP32}
+      MQTT_PASS_RECEPTOR: ${MQTT_PASS_RECEPTOR}
+      MQTT_PASS_API: ${MQTT_PASS_API}
+      MQTT_PASS_EMULADOR: ${MQTT_PASS_EMULADOR}
+      MQTT_PASS_HA: ${MQTT_PASS_HA}
+    ports: ["127.0.0.1:1883:1883"]
+    volumes:
+      - ./mosquitto:/etc/mosquitto-sim:ro
+      - mosq_data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 1883 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [gestao, cameras]
+
+  # ---------------------------------------------------------------- Banco (modulo 3)
+  mysql:
+    image: mysql:8.4
+    container_name: mysql
+    restart: unless-stopped
+    command: --mysql-native-password=ON
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS}
+      MYSQL_DATABASE: seguranca
+      DB_WRITER_PASS: ${DB_WRITER_PASS}
+      DB_READER_PASS: ${DB_READER_PASS}
+      DB_API_PASS: ${DB_API_PASS}
+      TZ: ${TZ:-America/Fortaleza}
+    volumes:
+      - ./dados/db:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uapp_writer -p$$DB_WRITER_PASS seguranca -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks: [gestao]
+
+  # ---------------------------------------------------------------- Modulo 1
+  deteccao:
+    build: {context: ., dockerfile: deteccao/Dockerfile}
+    container_name: deteccao
+    restart: unless-stopped
+    depends_on:
+      mosquitto: {condition: service_healthy}
+    environment:
+      MQTT_PASS_DETECCAO: ${MQTT_PASS_DETECCAO}
+      TZ: ${TZ:-America/Fortaleza}
+      MODELO: ${MODELO:-/modelos/yolo26n.pt}
+      CONFIANCA_MINIMA: ${CONFIANCA_MINIMA:-0.30}
+      TAMANHO_IMAGEM: ${TAMANHO_IMAGEM:-960}
+      DEPURAR: ${DEPURAR:-true}
+      QUADROS_PARA_CONFIRMAR: ${QUADROS_PARA_CONFIRMAR:-2}
+      PULAR_QUADROS: ${PULAR_QUADROS:-2}
+      PERMANENCIA_ALERTA_S: ${PERMANENCIA_ALERTA_S:-20}
+      PERMANENCIA_AMEACA_S: ${PERMANENCIA_AMEACA_S:-15}
+      REPETIR_VIDEOS: ${REPETIR_VIDEOS:-true}
+    volumes:
+      - ./videos:/videos:ro
+      - ./config:/config:ro
+      - ./dados/evidencias:/evidencias
+      - ./dados/modelos:/modelos
+      - ./dados/live:/live
+    networks: [gestao, cameras]   # gestao so para baixar o modelo na 1a vez
+
+  # ---------------------------------------------------------------- Modulo 2
+  reacao:
+    build: {context: ., dockerfile: reacao/Dockerfile}
+    container_name: reacao
+    restart: unless-stopped
+    depends_on:
+      mosquitto: {condition: service_healthy}
+    environment:
+      MQTT_PASS_REACAO: ${MQTT_PASS_REACAO}
+      TZ: ${TZ:-America/Fortaleza}
+      SIRENE_DURACAO_S: ${SIRENE_DURACAO_S:-30}
+      TEMPO_NORMALIZAR_S: ${TEMPO_NORMALIZAR_S:-60}
+      DESTINO_NOTIFICACAO: ${DESTINO_NOTIFICACAO:-proprietario}
+      DESTINO_CHAMADA: ${DESTINO_CHAMADA:-1001}
+      NOTIFY_URL: ${NOTIFY_URL:-}          # opcional: ex. https://ntfy.sh/meu-topico
+    volumes:
+      - ./dados/asterisk:/spool/asterisk
+    networks: [gestao]
+
+  esp32:
+    build: {context: ., dockerfile: esp32/Dockerfile}
+    container_name: esp32
+    restart: unless-stopped
+    depends_on:
+      mosquitto: {condition: service_healthy}
+    environment:
+      MQTT_PASS_ESP32: ${MQTT_PASS_ESP32}
+      TZ: ${TZ:-America/Fortaleza}
+    networks: [gestao]
+
+  # ---------------------------------------------------------------- Modulo 3
+  receptor:
+    build: {context: ., dockerfile: receptor/Dockerfile}
+    container_name: receptor
+    restart: unless-stopped
+    depends_on:
+      mysql: {condition: service_healthy}
+      mosquitto: {condition: service_healthy}
+    environment:
+      DB_WRITER_PASS: ${DB_WRITER_PASS}
+      MQTT_PASS_RECEPTOR: ${MQTT_PASS_RECEPTOR}
+      TZ: ${TZ:-America/Fortaleza}
+    volumes:
+      - ./dados/evidencias:/evidencias:ro
+      - ./dados/buffer:/data
+    networks: [gestao]
+
+  api:
+    build: {context: ., dockerfile: api/Dockerfile}
+    container_name: api
+    restart: unless-stopped
+    depends_on:
+      mysql: {condition: service_healthy}
+      mosquitto: {condition: service_healthy}
+    environment:
+      DB_API_PASS: ${DB_API_PASS}
+      MQTT_PASS_API: ${MQTT_PASS_API}
+      API_TOKEN: ${API_TOKEN}
+      TZ: ${TZ:-America/Fortaleza}
+    volumes:
+      - ./dados/evidencias:/evidencias:ro
+      - ./dados/live:/live:ro
+    ports: ["8000:8000"]
+    networks: [gestao, usuarios]
+
+  # ---------------------------------------------------------------- Opcionais (profiles)
+  emulador:     # docker compose --profile teste run --rm emulador invasao
+    profiles: [teste]
+    build: {context: ., dockerfile: emulador/Dockerfile}
+    depends_on:
+      mosquitto: {condition: service_healthy}
+    environment:
+      MQTT_PASS_EMULADOR: ${MQTT_PASS_EMULADOR}
+      TZ: ${TZ:-America/Fortaleza}
+    volumes:
+      - ./dados/evidencias:/evidencias
+    networks: [gestao]
+
+  adminer:      # docker compose --profile admin up -d   -> http://localhost:8080
+    profiles: [admin]
+    image: adminer
+    container_name: adminer
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [gestao]
+
+  homeassistant:  # docker compose --profile ha up -d   -> http://localhost:8123
+    profiles: [ha]
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    ports: ["8123:8123"]
+    volumes: ["./dados/homeassistant:/config"]
+    networks: [gestao, usuarios]

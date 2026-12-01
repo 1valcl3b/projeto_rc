@@ -1,0 +1,35 @@
+# Cada modulo so publica/assina o que e dele (principio do menor privilegio)
+user deteccao
+topic write seguranca/deteccao
+topic write seguranca/evidencia
+
+user emulador
+topic write seguranca/deteccao
+topic write seguranca/evidencia
+
+user reacao
+topic read seguranca/deteccao
+topic read seguranca/atuadores/estado
+topic write seguranca/acao
+topic write seguranca/notificacao
+topic write seguranca/estado
+topic write seguranca/atuadores/cmd
+topic write homeassistant/#
+
+user esp32
+topic read seguranca/atuadores/cmd
+topic write seguranca/atuadores/estado
+
+user receptor
+topic read seguranca/deteccao
+topic read seguranca/evidencia
+topic read seguranca/acao
+topic read seguranca/notificacao
+
+user api
+topic read seguranca/estado
+topic read seguranca/atuadores/estado
+
+user ha
+topic read seguranca/#
+topic readwrite homeassistant/#
